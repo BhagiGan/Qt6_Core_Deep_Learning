@@ -1,0 +1,45 @@
+# CMake build directories and generated files
+build/
+**/build/
+out/
+CMakeLists.txt.user*
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+*_autogen/
+
+# Qt Creator & IDEs
+*.user
+*.user.*
+*.autosave
+.qtc_clangd/
+.vs/
+
+# Compiled binaries and object files (Windows / MSVC / MinGW / GCC)
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.so
+*.dylib
+
+# Obsidian volatile workspace state (keeps vault config, ignores open-tab noise)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
+# OS & temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*~
