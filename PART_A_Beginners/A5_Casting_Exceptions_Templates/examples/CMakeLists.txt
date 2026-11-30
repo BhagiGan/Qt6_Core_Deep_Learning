@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.21)
+project(A5_CastingExceptionsTemplatesExamples LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(A5_Lesson20_TypeCasting lesson20_type_casting.cpp)
+add_executable(A5_Lesson21_Exceptions lesson21_exceptions_banking.cpp)
+add_executable(A5_Lesson26_Templates lesson26_templates.cpp)
+add_executable(A5_Lesson27_Namespaces lesson27_namespaces.cpp)
+add_executable(A5_Lesson28_CalculatorProject
+    lesson28_calculator_project/main.cpp
+    lesson28_calculator_project/Calculator.cpp
+)
+add_executable(A5_Lesson29_Preprocessor lesson29_preprocessor.cpp)

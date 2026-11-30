@@ -24,3 +24,5 @@ cmake --build build
 ```
 
 Use the generator/toolchain appropriate to the Qt kit installed on your machine. Do not mix a Qt build made for one compiler toolchain with an incompatible compiler.
+
+See also: [Lesson 30 — Build Systems, CMake, and How Qt Projects Are Built](../PART_A_Beginners/A5_Casting_Exceptions_Templates/reading.md#lesson-30-build-systems-cmake-and-how-qt-projects-are-built).
