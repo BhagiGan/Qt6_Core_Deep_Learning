@@ -618,6 +618,91 @@ See [lesson42_events_and_filters/](examples/lesson42_events_and_filters/) for a 
 
 ---
 
+## Lesson 44: Qt Properties & Object Introspection — `Q_PROPERTY`, `QMetaObject`, `QMetaProperty`, and Runtime Inspection
+
+*(Continuing from [B4 — Lesson 43: Qt Logging & Debugging](../B4_Files_Settings_Encoding/reading.md#lesson-43-qt-logging-and-debugging--qdebug-qinfo-qwarning-qcritical-qfatal-and-logging-categories))*
+
+### 1. The problem: Plain C++ members are invisible at runtime
+A plain struct/class (`double cpuUsage = 45.6;`) gives Qt no runtime metadata—generic property editors, QML bindings, or settings panels cannot ask what properties exist, read/write them by string name, or observe changes automatically.
+
+### 2. What is a Qt property?
+`Q_PROPERTY` registers a named attribute and its access contract (`READ`, `WRITE`, `NOTIFY`) in Qt's meta-object system—it does **not** create a member variable for you; your class keeps its private field (e.g., `m_cpuUsage`) encapsulated.
+
+### 3. Building `CpuMonitor` with `Q_PROPERTY`
+```cpp
+class CpuMonitor : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(double cpuUsage READ cpuUsage NOTIFY cpuUsageChanged)
+    Q_PROPERTY(int updateInterval READ updateInterval WRITE setUpdateInterval)
+
+public:
+    explicit CpuMonitor(QObject *parent = nullptr);
+    double cpuUsage() const;
+    void setCpuUsage(double usage);
+    int updateInterval() const;
+    void setUpdateInterval(int interval); // e.g., reject interval < 100
+
+signals:
+    void cpuUsageChanged();
+
+private:
+    double m_cpuUsage = 0.0;
+    int m_updateInterval = 1000;
+};
+```
+
+In `setCpuUsage`, guard with `if (m_cpuUsage == usage) return;` before emitting `cpuUsageChanged()` so unchanged updates don't spam the GUI.
+
+### 4. Connecting `NOTIFY` to the UI
+```cpp
+connect(&cpuMonitor, &CpuMonitor::cpuUsageChanged,
+        this, &MainWindow::updateCpuLabel);
+```
+The UI reacts when `cpuUsageChanged()` fires instead of polling.
+
+### 5. `QMetaObject` & runtime introspection
+Query `cpuMonitor.metaObject()` (`<QMetaObject>`, `<QMetaProperty>`) to inspect `className()`, `propertyCount()`, and iterate `metaObject->property(i)` (note that `propertyCount()` includes inherited properties such as `QObject::objectName`).
+
+### 6. Dynamic access (`property()` / `setProperty()`) vs. dynamic properties
+- `cpuMonitor.property("cpuUsage")` / `cpuMonitor.setProperty("updateInterval", 2000)` route through the declared `Q_PROPERTY` metadata (`READ`/`WRITE` accessors).
+- Calling `widget->setProperty("severity", "high")` for an **undeclared** name attaches a **dynamic property** at runtime (useful for QSS selectors like `QLabel[severity="high"] { color: red; }`, though stylesheets may need repolishing after changes). Dynamic properties are *not* added to the class's `QMetaObject` list.
+
+### 7. `QMetaProperty` inspection & invocation
+Look up a single property with `metaObject->indexOfProperty("cpuUsage")` and inspect `isReadable()`, `isWritable()`, `hasNotifySignal()`, or call `property.read(&cpuMonitor)` / `property.write(&cpuMonitor, 2000)`. This lets a generic settings UI inspect an unknown `QObject` and auto-generate controls (spin box for `int`, checkbox for `bool`, read-only label when `!isWritable()`).
+
+### 8. `Q_INVOKABLE` reminder
+Marking a method `Q_INVOKABLE` exposes it to `QMetaObject::invokeMethod(&cpuMonitor, "startMonitoring");`—it does *not* automatically make the method thread-safe or asynchronous across threads.
+
+### 9. Complete mini-project — Generic Qt property inspector
+See [lesson44_property_inspector/](examples/lesson44_property_inspector/) (`main.cpp` + `CMakeLists.txt` with `CMAKE_AUTOMOC ON` and `#include "main.moc"` for a `Q_OBJECT` class defined in `main.cpp`).
+
+### 10. Additional `Q_PROPERTY` attributes & `Q_PROPERTY` vs. `QProperty`
+
+| Attribute | Purpose |
+|---|---|
+| `READ` / `WRITE` / `NOTIFY` | Getter, setter, change signal |
+| `MEMBER` | Direct member binding (bypasses custom setter validation) |
+| `CONSTANT` / `FINAL` | Immutable after construction / not meant to be overridden |
+| `RESET` | Restores default value (`resetUpdateInterval()`) |
+| `DESIGNABLE` / `SCRIPTABLE` / `STORED` | Tooling, script exposure, serialization hints |
+| `BINDABLE` | Exposes Qt 6 `QBindable` interface |
+
+*(Do not confuse the **`Q_PROPERTY` macro** with Qt 6's reactive **`QProperty<T>`** template class for dependency-tracked bindings.)*
+
+### 11. Knowledge check
+1. Does `Q_PROPERTY` automatically create a member variable?
+2. What is `QMetaObject` used for?
+3. What is the role of `NOTIFY` in `Q_PROPERTY`?
+4. How does a dynamic property differ from a declared `Q_PROPERTY`?
+5. Why is `QMetaProperty` useful for generic tools (property editors, settings panels)?
+
+### 12. Lesson recap
+`Q_PROPERTY` exposes encapsulated state as runtime metadata, `QMetaObject` and `QMetaProperty` inspect and manipulate it generically, dynamic properties attach ad-hoc runtime tags, and `Q_INVOKABLE` exposes methods for dynamic invocation.
+
+**Next up:** Lesson 45: Qt Object Ownership, Parent-Child Relationships & Memory Management — Deep Dive (connects to [B2 — Memory and Ownership](../B2_Memory_and_Ownership/reading.md)).
+
+---
+
 ## Connect it
 Ask yourself:
 1. Which C++ or Qt concept does this build on?
